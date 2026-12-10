@@ -1,45 +1,59 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+`mediateka-api`: a REST API (no frontend) where each user keeps a list of books, movies, series and games. Node.js 24, Express 5, Prisma 7 on SQLite (`better-sqlite3` adapter), Zod 4, pino. Learning project; all data is fictional.
 
-## Project
+## Docs
 
-`mediateka-api`: a REST API (no frontend) for a per-user list of books, movies, series and games. Node.js 24, Express 5, Prisma 7 with SQLite (via `better-sqlite3` driver adapter), Zod 4, pino. Learning project; all data is fictional.
+- `PRD.md`: product scope, business rules and open questions. Read it before changing any endpoint, validation rule or the Prisma schema, and whenever the code and a rule seem to disagree. The PRD is the target; parts of it are not implemented yet (each section says which).
 
-## Commands
+## Checks
+
+Run all of these before calling a change done:
 
 ```sh
-npm run setup         # create .env from .env.example (if missing), npm install, prisma generate
-npm run db:reset      # wipe dev.db, apply migrations, run prisma/seed.ts (demo@example.com / password123)
-npm run dev           # node --watch --env-file=.env src/server.ts (port from PORT, default 3000)
-npm run lint          # ESLint with type-checked typescript-eslint rules
-npm run typecheck     # tsc (noEmit)
-npm run format        # prettier --write .   (format:check to verify)
+npm run lint          # ESLint, type-checked rules
+npm run typecheck     # tsc, noEmit
+npm run format:check  # Prettier; also checks Markdown and JSON
 ```
 
-Tests: Vitest + supertest are configured but there is no `test` script and no test files yet. Run with `npx vitest run` (single file: `npx vitest run path/to/file.test.ts`, single test: add `-t "name"`). `vitest.global-setup.ts` deletes `test.db` and runs `prisma migrate deploy` against it before the run; `DATABASE_URL` is overridden to `file:./test.db` and files run serially (`fileParallelism: false`) because they share that DB. Tests should import `app` from `src/app.ts` (not `server.ts`, which calls `listen`).
+- `format:check` currently fails on `.claude/settings.json` (formatting only). Leave that file alone unless asked; judge your own change by whether it adds new warnings.
+- Smoke test: `npm run dev` (reads `.env`, port from `PORT`, default 3000). `GET /nope` must answer `404 {"message":"Route not found"}` and `GET /media` without a cookie `401`. Stop the server you started by its PID.
+- There are no tests and no `test` script; tests are out of scope for now. If you add some: import `app` from `src/app.ts` (`server.ts` calls `listen`), and know that `vitest.global-setup.ts` deletes and re-migrates `test.db` on every run.
 
-After changing `prisma/schema.prisma`, create a migration with `npx prisma migrate dev --name <name>` (regenerates the client too). The Prisma client is generated into `generated/prisma/` (gitignored) and imported from there, e.g. `../../generated/prisma/client.ts` and `.../enums.ts` — not from `@prisma/client`.
+## Database
 
-## TypeScript / module conventions
+- `npm run db:reset` wipes `dev.db`, re-applies migrations and seeds `demo@example.com` / `password123`. `prisma/seed.ts` is not idempotent: it only runs on an empty DB.
+- After editing `prisma/schema.prisma`, create a migration with `npx prisma migrate dev --name <name>`; it also regenerates the client.
+- Import the Prisma client and enums from `generated/prisma/` (`../../generated/prisma/client.ts`, `.../enums.ts`), never from `@prisma/client`.
+- Uniqueness that ignores soft-deleted rows (see `PRD.md`) needs a partial unique index (`... WHERE "deletedAt" IS NULL`) written by hand into the migration SQL; Prisma's `@@unique` cannot express it. Map Prisma `P2002` to `409`, as `src/auth/auth.service.ts` does.
 
-- No build step: Node runs `.ts` files directly (type stripping). `tsconfig` has `erasableSyntaxOnly` and `verbatimModuleSyntax`, so no enums, namespaces or parameter properties, and type-only imports must use `import type`.
-- ESM (`"type": "module"`); relative imports always include the `.ts` extension.
-- Prettier: double quotes, semicolons, trailing commas, 80 cols.
+## Reuse before you write
 
-## Architecture
+Helpers:
 
-`src/app.ts` builds the Express app (pino-http → `express.json()` → `cookie-parser` → routers → `notFound` → `errorHandler`); `src/server.ts` only listens. `src/config/env.ts` validates `process.env` with Zod at import time and exits on failure — import `env` from there rather than reading `process.env`.
+- `validate({ body, query, params })` (`src/middleware/validate.ts`): parsed `body` replaces `req.body`; parsed `query` and `params` land in `res.locals.query` / `res.locals.params`, because Express 5's `req.query` is read-only. Type controllers as `Response<unknown, { query: ... }>` like `src/media/media.controller.ts`.
+- `authenticate` + `getAuthUser(res)` (`src/middleware/authenticate.ts`): the only way to get the current user. Session cookie helpers live in the same file: `readSessionToken`, `setSessionCookie`, `clearSessionCookie`.
+- `hashToken` (`src/helpers/hash-token.ts`): SHA-256 of a session token; the DB stores only hashes.
+- `prisma` (`src/db/prisma.ts`), `logger` (`src/logger.ts`), `env` (`src/config/env.ts`): import `env` instead of reading `process.env`.
+- `applyCompletionRule` (`src/media/completion-rule.ts`): the single place for status / `rating` / `completedAt` logic, used by both create and update. Extend it rather than adding status logic to the service.
+- `mediaSelect` (`src/media/media.service.ts`): every media query selects through it so `userId` never leaks. It is module-private; export it before reusing it elsewhere.
+- `errorHandler` (`src/middleware/error-handler.ts`): throw, never call `next(err)`.
+  - `throw createError(status, msg)` (`http-errors`) for HTTP errors.
+  - `throw new ZodError([{ code: "custom", path: ["field"], message }])` for a field-level `400 { message, errors: { field: [...] } }`; an empty path files the message under `errors.body`.
 
-Each feature (`src/auth`, `src/media`) is split into `*.router.ts` → `*.controller.ts` → `*.service.ts`, with Zod schemas in `*.schema.ts`:
+Schemas (Zod 4):
 
-- **Validation** (`middleware/validate.ts`): parsed `body` replaces `req.body`, but parsed `query` and `params` go to `res.locals.query` / `res.locals.params` (Express 5's `req.query` is read-only). Controllers read them from `res.locals`, typed via `Response<unknown, Locals>`.
-- **Errors**: Express 5 forwards rejected promises, so handlers/middleware just `throw`. Throw `http-errors` (`createError(404, ...)`) for HTTP errors or a `ZodError` for field-level validation errors; `middleware/error-handler.ts` turns `ZodError` into `400 { message, errors: { field: [msgs] } }` (body-level problems keyed `body`) and hides messages of non-exposed errors.
-- **Auth**: opaque random token in an httpOnly `session` cookie; only its SHA-256 hash is stored in the `Session` table (7-day TTL, expired sessions deleted on lookup). `authenticate` middleware puts the user in `res.locals.user`; get it with `getAuthUser(res)`. Login compares against a dummy bcrypt hash for unknown emails to keep timing constant.
-- **Ownership scoping**: every media query filters by `userId` as well as `id` (`findFirst`/`deleteMany` with `{ id, userId }`), so other users' items return 404, never 403.
-- **Completion rule** (`media/completion-rule.ts`, pure function used by both create and update): `rating` is allowed only when status is `completed` (otherwise a `ZodError` on `rating`); leaving `completed` clears `rating` and `completedAt`; entering `completed` sets `completedAt` to now; staying `completed` keeps the original `completedAt`.
-- Responses use an explicit Prisma `select` (`mediaSelect`) so `userId` is never returned. List endpoint returns `{ items, page, perPage, totalItems, totalPages }`, ordered by `createdAt desc, id desc`.
+- `src/auth/auth.schema.ts`: `registerSchema`, `loginSchema` (strict objects; email lowercased).
+- `src/media/media.schema.ts`: `mediaTypeSchema` and `mediaStatusSchema` (built from the Prisma enums), `ratingSchema` (int 1–5), `createMediaSchema`, `updateMediaSchema` (at least one field), `listMediaQuerySchema` (coerced `page`, `perPage` ≤ 100), `mediaIdParamsSchema`.
+- `src/config/env.ts`: `DATABASE_URL`, `PORT`, `NODE_ENV`.
 
-## Claude Code settings
+Body schemas are `z.strictObject` (unknown keys → 400); query schemas are plain `z.object` (unknown params are ignored, by product decision).
 
-`.claude/settings.json` denies reading `.env` files (except `.env.example`) and asks before `git push`.
+## Pitfalls
+
+- Layering: `*.router.ts` → `*.controller.ts` → `*.service.ts`, schemas in `*.schema.ts`. HTTP concerns (status codes, cookies) stay in controllers; Prisma stays in services.
+- Ownership: filter every media query by `userId` as well as `id` (`findFirst` / `update` / `deleteMany` with `{ id, userId }`), so another user's item is a `404`, never a `403`.
+- Any `HttpError` with status 400 gets `errors.body` added by the error handler, which assumes it came from `express.json()`. For a field error, throw a `ZodError` instead.
+- SQLite `LIKE` / Prisma `contains` is case-insensitive for ASCII only, but `PRD.md` requires case-insensitive search for Cyrillic too: search against a lowercased copy of the title (normalized in JS) instead of relying on `contains`.
+- No build step: Node strips types. `tsconfig` sets `erasableSyntaxOnly` and `verbatimModuleSyntax`, so use string unions instead of `enum`, `import type` for types, and a `.ts` extension on every relative import.
+- `.env` is unreadable for Claude (`.claude/settings.json` denies it); look at `.env.example` for the variables.
