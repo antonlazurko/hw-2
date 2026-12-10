@@ -5,6 +5,7 @@
 ## Docs
 
 - `PRD.md`: product scope, business rules and open questions. Read it before changing any endpoint, validation rule or the Prisma schema, and whenever the code and a rule seem to disagree. The PRD is the target; parts of it are not implemented yet (each section says which).
+- `ROADMAP.md`: planned tasks in priority order. Read it when picking the next task or when asked what is planned.
 
 ## Checks
 
