@@ -85,6 +85,12 @@ curl.exe -b cookies.txt http://localhost:3000/auth/me
 curl.exe -b cookies.txt http://localhost:3000/media
 ```
 
+## API documentation
+
+With the server running, open the Swagger UI page at <http://localhost:3000/docs>. It describes every endpoint and can send requests: run `POST /auth/login` first, and the browser keeps the session cookie for the other requests.
+
+The OpenAPI description itself is at <http://localhost:3000/docs/openapi.yaml>, for import into Postman or another HTTP client. Its source is `docs/openapi.yaml`.
+
 ## Scripts
 
 | Script                 | What it does                                                   |
@@ -94,6 +100,7 @@ curl.exe -b cookies.txt http://localhost:3000/media
 | `npm run dev`          | Starts the server and restarts it on file changes              |
 | `npm test`             | Runs the tests in `src/` on a separate database, `test.db`     |
 | `npm run lint`         | Runs ESLint                                                    |
+| `npm run lint:openapi` | Checks that `docs/openapi.yaml` is valid OpenAPI               |
 | `npm run typecheck`    | Runs the TypeScript compiler without output                    |
 | `npm run format`       | Formats the files with Prettier                                |
 | `npm run format:check` | Checks the formatting with Prettier                            |

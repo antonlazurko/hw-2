@@ -7,6 +7,7 @@ REST API for a personal media list (books, movies, series, games). Express 5, Pr
 - `PRD.md`: what the product is for, its business rules, and the open product questions. Read it before you change behaviour: statuses, ratings, completion dates, validation limits, listing, or accounts. If a task touches an open question, ask the user instead of picking an answer.
 - `ROADMAP.md`: planned tasks in priority order. Read it when you pick the next task or plan new work.
 - `specs/`: one spec per feature, named after the feature. Read the feature's spec before you plan or change it.
+- `docs/openapi.yaml`: the API description served at `/docs`. When you change an endpoint, its inputs, its responses or its status codes, update it in the same commit.
 
 ## Reuse before you write
 
@@ -34,12 +35,13 @@ Each feature in `src/<feature>/` is split into router → controller → service
 
 ## Checks
 
-Run all three after every change. Each one only reads files and passes on a clean checkout:
+Run all four after every change. Each one only reads files and passes on a clean checkout:
 
 ```sh
 npm run typecheck
 npm run lint
 npm run format:check
+npm run lint:openapi
 ```
 
 ## Gotchas

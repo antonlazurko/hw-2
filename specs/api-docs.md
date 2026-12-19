@@ -1,6 +1,6 @@
 # Spec: API documentation
 
-ROADMAP task: "API documentation". Behaviour comes from `PRD.md` and the product owner's answers of 2026-12-19. Anything they have not decided is listed under [Open questions](#open-questions); ask before you pick an answer.
+ROADMAP task: "API documentation". Behaviour comes from `PRD.md` and the product owner's answers of 2026-12-19. Anything they have not decided is not part of this spec: ask before you pick an answer.
 
 ## Goal
 
@@ -28,6 +28,7 @@ A client of the API can read a complete description of the current API and run a
 ### Content of the description
 
 - It is in English.
+- It gives the API version `1.0.0`, the same as `package.json`.
 - It describes what the API does now, the PRD rules marked "not yet confirmed" included, with no label saying they are unconfirmed.
 - Each endpoint lists exactly these responses:
 
@@ -43,6 +44,7 @@ A client of the API can read a complete description of the current API and run a
   | `PATCH /media/{id}`   | yes     | 200 item                  | 400, 401, 404 |
   | `DELETE /media/{id}`  | yes     | 204                       | 400, 401, 404 |
 
+- A malformed JSON body answers 400 on any endpoint. The description lists this 400 only on endpoints that take a body.
 - Every input is described with its limits:
   - register: `email`, `password` of at least 8 characters;
   - login: `email`, non-empty `password`;
@@ -97,8 +99,3 @@ Each is described in the docs as the API behaves now.
 - Planned features (filter by type, sort by rating) and any answer to the PRD's open questions: they enter the description with the code that brings them.
 - A custom theme or branding for the page.
 - The 500 response and the 404 "Route not found" for unknown paths: not described.
-
-## Open questions
-
-1. A malformed JSON body with `Content-Type: application/json` answers 400 on any endpoint, `POST /auth/logout` and GET requests included. Should the description list this 400 on every endpoint, or only on endpoints that take a body?
-2. What version does the description give the API: the `package.json` version (`1.0.0`), or another scheme?
