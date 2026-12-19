@@ -2,6 +2,10 @@
 
 REST API for a personal media list (books, movies, series, games). Express 5, Prisma 7 on SQLite, Zod 4, TypeScript run directly by Node 24 with no build step.
 
+## Language
+
+Talk to the user in Ukrainian. Write everything in the repo in English: code, comments, specs, docs, file names and commit messages.
+
 ## Docs
 
 - `PRD.md`: what the product is for, its business rules, and the open product questions. Read it before you change behaviour: statuses, ratings, completion dates, validation limits, listing, or accounts. If a task touches an open question, ask the user instead of picking an answer.
