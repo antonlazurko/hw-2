@@ -44,6 +44,10 @@ npm run format:check
 npm run lint:openapi
 ```
 
+## Git
+
+Work and commit directly on `main`, with no feature branches.
+
 ## Gotchas
 
 - **Imports:**
