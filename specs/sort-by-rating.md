@@ -27,7 +27,7 @@ A user can see their list ordered by rating, highest or lowest first, so the bes
 
 ### Invalid input
 
-- An unknown sort field or an unknown direction answers 400, with an entry in `errors` under the query parameter that is wrong, like an invalid `status` or `page` today.
+- A `sort` value other than `newest`, `rating_desc` or `rating_asc` answers 400 under `errors.sort`, like an invalid `status` or `page` today.
 - Unknown query parameters are still ignored (PRD rule 13).
 
 ### Docs
@@ -51,9 +51,18 @@ A user can see their list ordered by rating, highest or lowest first, so the bes
 - Any change to the shape of the list response or of an item.
 - Any change to the rating rules, including PRD open questions 1 and 2 (completing without a rating, removing a rating from a completed item).
 
+## Decisions
+
+Settled by the product owner on 2026-12-19, closing the spec's earlier open questions:
+
+- The client asks for the order with one query parameter, `sort`:
+  - `newest` (the default) lists newest first;
+  - `rating_desc` lists the highest rating first;
+  - `rating_asc` lists the lowest rating first.
+- `sort=newest` can be sent explicitly and gives the default order.
+- There is no separate direction parameter, so a direction cannot be missing or sent alone.
+- Any other `sort` value answers 400 under `errors.sort`, case included: `RATING_DESC` is a 400.
+
 ## Open questions
 
-1. How does the client ask for the sort: the names of the query parameters and their accepted values?
-2. When the client asks for rating order without a direction, is there a default direction, or is it a 400?
-3. If a direction is sent without asking for rating order, is it ignored or a 400?
-4. Can the client ask for the default newest-first order explicitly, by name?
+None.

@@ -160,13 +160,15 @@ paths:
       tags: [media]
       summary: List your items
       description: |
-        Your items, newest first, one page at a time. A page past the end
-        answers 200 with empty `items`. Unknown query parameters are ignored.
+        Your items, one page at a time: newest first by default, or by rating
+        with `sort`. A page past the end answers 200 with empty `items`.
+        Unknown query parameters are ignored.
       operationId: listMedia
       security:
         - session: []
       parameters:
         - $ref: "#/components/parameters/StatusFilter"
+        - $ref: "#/components/parameters/Sort"
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PerPage"
       responses:
@@ -372,6 +374,24 @@ components:
       description: Only items with this status.
       schema:
         $ref: "#/components/schemas/MediaStatus"
+    Sort:
+      name: sort
+      in: query
+      required: false
+      description: |
+        The order of the list:
+        - `newest`: newest first (the default);
+        - `rating_desc`: highest rating first;
+        - `rating_asc`: lowest rating first.
+
+        When sorting by rating, items without a rating always come last, in
+        both directions. Items with the same rating, and items without one,
+        are ordered newest first. Any other value answers 400 under
+        `errors.sort`.
+      schema:
+        type: string
+        enum: [newest, rating_desc, rating_asc]
+        default: newest
     Page:
       name: page
       in: query

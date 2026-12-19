@@ -159,6 +159,68 @@ describe("GET /media", () => {
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("errors.page");
   });
+
+  describe("sorted by rating", () => {
+    // Created in this order: A, B, C, D, E, F.
+    beforeEach(async () => {
+      const items = [
+        { title: "A", status: "completed", rating: 5 },
+        { title: "B", status: "completed", rating: 3 },
+        { title: "C", status: "planned" },
+        { title: "D", status: "completed", rating: 5 },
+        { title: "E", status: "completed", rating: 1 },
+        { title: "F", status: "in_progress" },
+      ];
+      for (const item of items) {
+        await agent.post("/media").send({ ...item, type: "book" });
+      }
+    });
+
+    const titles = (res: { body: unknown }) =>
+      (res.body as { items: { title: string }[] }).items.map(
+        (item) => item.title,
+      );
+
+    it("lists the highest rating first, unrated last, ties newest first", async () => {
+      const res = await agent.get("/media?sort=rating_desc");
+
+      expect(res.status).toBe(200);
+      expect(titles(res)).toEqual(["D", "A", "B", "E", "F", "C"]);
+    });
+
+    it("lists the lowest rating first, unrated still last", async () => {
+      const res = await agent.get("/media?sort=rating_asc");
+
+      expect(titles(res)).toEqual(["E", "B", "D", "A", "F", "C"]);
+    });
+
+    it("gives the default order for sort=newest", async () => {
+      const res = await agent.get("/media?sort=newest");
+
+      expect(titles(res)).toEqual(["F", "E", "D", "C", "B", "A"]);
+    });
+
+    it("combines with the status filter and pages, keeping the totals", async () => {
+      const res = await agent.get(
+        "/media?status=completed&sort=rating_asc&page=2&perPage=3",
+      );
+
+      expect(titles(res)).toEqual(["A"]);
+      expect(res.body).toMatchObject({
+        page: 2,
+        perPage: 3,
+        totalItems: 4,
+        totalPages: 2,
+      });
+    });
+
+    it("rejects an unknown sort value", async () => {
+      const res = await agent.get("/media?sort=title");
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("errors.sort");
+    });
+  });
 });
 
 describe("another user's items", () => {
