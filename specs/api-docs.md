@@ -22,7 +22,7 @@ A client of the API can read a complete description of the current API and run a
 - "Try it out" works for every endpoint.
 - Running `POST /auth/login` or `POST /auth/register` from the page logs the browser in: protected endpoints run from the page then succeed. Running `POST /auth/logout` logs it out.
 - Protected endpoints (`GET /auth/me` and every `/media` endpoint) carry a security scheme: the `session` cookie.
-- The page has no field for typing a token by hand.
+- The page has no field for typing a token by hand: no "Authorize" button or dialog. The lock icons on protected endpoints stay as markers and open nothing.
 - The description's introduction explains the flow: log in with `POST /auth/login` first, then try `/media`.
 
 ### Content of the description

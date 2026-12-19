@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>mediateka-api docs</title>
+    <link rel="stylesheet" href="/docs/assets/swagger-ui.css" />
+    <link rel="stylesheet" href="/docs/assets/index.css" />
+    <link
+      rel="icon"
+      type="image/png"
+      href="/docs/assets/favicon-32x32.png"
+      sizes="32x32"
+    />
+  </head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script src="/docs/assets/swagger-ui-bundle.js"></script>
+    <script src="/docs/assets/swagger-ui-standalone-preset.js"></script>
+    <script>
+      // The session cookie is HttpOnly: the browser sends it by itself after
+      // POST /auth/login, so the page offers no field to type it by hand.
+      // The Authorize button and its dialog render nothing; the lock icons
+      // on protected operations stay as markers.
+      const HideManualAuth = () => ({
+        wrapComponents: {
+          authorizeBtn: () => () => null,
+          authorizationPopup: () => () => null,
+        },
+      });
+      window.ui = SwaggerUIBundle({
+        url: "/docs/openapi.yaml",
+        dom_id: "#swagger-ui",
+        deepLinking: true,
+        // The default validator badge would call validator.swagger.io.
+        validatorUrl: null,
+        presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+        plugins: [SwaggerUIBundle.plugins.DownloadUrl, HideManualAuth],
+        layout: "StandaloneLayout",
+      });
+    </script>
+  </body>
+</html>
