@@ -161,13 +161,16 @@ paths:
       summary: List your items
       description: |
         Your items, one page at a time: newest first by default, or by rating
-        with `sort`. A page past the end answers 200 with empty `items`.
+        with `sort`. Narrow the list with `status` and `type`; the totals count
+        only the matching items. A page past the end answers 200 with empty
+        `items`.
         Unknown query parameters are ignored.
       operationId: listMedia
       security:
         - session: []
       parameters:
         - $ref: "#/components/parameters/StatusFilter"
+        - $ref: "#/components/parameters/TypeFilter"
         - $ref: "#/components/parameters/Sort"
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PerPage"
@@ -374,6 +377,16 @@ components:
       description: Only items with this status.
       schema:
         $ref: "#/components/schemas/MediaStatus"
+    TypeFilter:
+      name: type
+      in: query
+      required: false
+      description: |
+        Only items of this type. Takes one value. An unknown value, another
+        case (`Book`), an empty value or `type` sent more than once answers
+        400 under `errors.type`.
+      schema:
+        $ref: "#/components/schemas/MediaType"
     Sort:
       name: sort
       in: query
